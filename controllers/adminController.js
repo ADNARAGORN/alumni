@@ -6,6 +6,12 @@ const JobPostingModel = require('../models/jobPostingModel');
 const ApplicationModel = require('../models/applicationModel');
 const AnnouncementModel = require('../models/announcementModel');
 const AdminViews = require('../views/adminViews');
+const {
+    sendMail,
+    verifyMailConnection,
+    getMailConfigStatus,
+    renderBrandedEmail
+} = require('../services/mailService');
 
 class AdminController {
     // ================= WEB: ADMIN PANEL DASHBOARD =================
@@ -16,6 +22,7 @@ class AdminController {
                 jobs: JobPostingModel.findAll(),
                 applications: ApplicationModel.findAll(),
                 announcements: AnnouncementModel.findAll(),
+                mailConfig: getMailConfigStatus(),
                 currentUser: req.user,
                 errorMessage: req.query ? req.query.error : null,
                 successMessage: req.query ? req.query.success : null
@@ -136,6 +143,44 @@ class AdminController {
         return res.redirect('/admin?success=' + encodeURIComponent(`'${deleted.title}' duyurusu silindi.`));
     }
 
+    // WEB: Admin Panelden Test E-postası Gönder (POST /admin/test-mail)
+    static async sendTestMailWeb(req, res) {
+        try {
+            const body = req.body || {};
+            const to = (body.to || (req.user && req.user.email) || '').trim();
+            const subject = (body.subject || 'Alumni Tracking System · Admin Panel Test E-postası').trim();
+            const message = (body.message || 'Bu test e-postası Admin Panel üzerinden services/mailService.js aracılığıyla gönderilmiştir.').trim();
+
+            if (!to) {
+                return res.redirect('/admin?error=' + encodeURIComponent('Lütfen geçerli bir alıcı e-posta adresi girin.'));
+            }
+
+            const html = renderBrandedEmail({
+                kicker: 'Admin Panel · Mail Servisi Testi',
+                heading: subject,
+                message,
+                buttonText: 'Admin Paneline Git',
+                buttonUrl: `${(process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')}/admin`
+            });
+
+            const result = await sendMail(to, subject, message, html);
+            return res.redirect(
+                '/admin?success=' + encodeURIComponent(`Test e-postası başarıyla gönderildi! Alıcı: ${to} · Sunucu: ${result.host} · Message ID: ${result.messageId}`)
+            );
+        } catch (error) {
+            return res.redirect('/admin?error=' + encodeURIComponent(`E-posta gönderilemedi: ${error.message}`));
+        }
+    }
+
+    // WEB: SMTP Bağlantısını Doğrula (POST /admin/test-mail/verify)
+    static async verifyMailWeb(req, res) {
+        const check = await verifyMailConnection();
+        if (!check.ok) {
+            return res.redirect('/admin?error=' + encodeURIComponent(`SMTP bağlantısı başarısız: ${check.reason}`));
+        }
+        return res.redirect('/admin?success=' + encodeURIComponent(`SMTP bağlantısı sağlıklı! (${check.host}:${check.port})`));
+    }
+
     // ================= API: ADMIN ENDPOINTS (/api/admin/...) =================
     static getOverviewApi(req, res, next) {
         try {
@@ -216,6 +261,37 @@ class AdminController {
                 });
             }
             return next(error);
+        }
+    }
+
+    // API: Admin Test E-postası Gönder (POST /api/admin/test-mail)
+    static async sendTestMailApi(req, res) {
+        try {
+            const body = req.body || {};
+            const to = body.to || (req.user && req.user.email);
+            const subject = body.subject || 'Alumni Tracking System · Mailtrap Test';
+            const text = body.text || 'Bu test e-postası services/mailService.js üzerinden gönderildi.';
+            const html = body.html || renderBrandedEmail({
+                kicker: 'Admin API · Mail Servisi Testi',
+                heading: subject,
+                message: text,
+                buttonText: 'Platformu Aç',
+                buttonUrl: process.env.APP_URL || 'http://localhost:3000'
+            });
+
+            const result = await sendMail(to, subject, text, html);
+            return res.status(200).json({
+                message: 'Test e-postası başarıyla gönderildi!',
+                mail: result
+            });
+        } catch (error) {
+            const status = error.statusCode || 503;
+            return res.status(status).json({
+                status,
+                error: status === 400 ? 'Bad Request' : 'Service Unavailable',
+                reason: error.message,
+                mailConfig: getMailConfigStatus()
+            });
         }
     }
 }

@@ -1,10 +1,17 @@
 // models/userModel.js — Veri (RAM / Bellek İçi Liste), Auth/Rol Kuralları ve Doğrulama (ddd.md)
 
+const crypto = require('crypto');
 const { hashPassword, verifyPassword } = require('../utils/passwordHelper');
 
 const ALLOWED_ROLES = ['admin', 'alumni', 'student'];
 const SELF_REGISTER_ROLES = ['alumni', 'student'];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 saat
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;       // 1 saat
+
+function hashActionToken(rawToken) {
+    return crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
+}
 
 const defaultDemoHash = hashPassword('123456');
 
@@ -62,11 +69,21 @@ let users = [
 let nextId = 5;
 
 class UserModel {
-    // Güvenlik kuralı: password_hash API/View yanıtlarına ASLA sızdırılmaz
+    // Güvenlik kuralı: password_hash ve doğrulama/sıfırlama token hash'leri API/View yanıtlarına ASLA sızdırılmaz
     static sanitize(user) {
         if (!user) return null;
-        const { password_hash, ...safeUser } = user;
-        return safeUser;
+        const {
+            password_hash,
+            email_verify_token_hash,
+            email_verify_expires_at,
+            reset_token_hash,
+            reset_token_expires_at,
+            ...safeUser
+        } = user;
+        return {
+            ...safeUser,
+            email_verified: user.email_verified !== false
+        };
     }
 
     static validate(userData, isPartial = false) {
@@ -129,6 +146,14 @@ class UserModel {
             throw err;
         }
 
+        if (rawUser.email_verified === false) {
+            const err = new Error('EMAIL_NOT_VERIFIED: E-posta adresiniz henüz doğrulanmamış. Lütfen gelen kutunuzdaki doğrulama bağlantısına tıklayın.');
+            err.statusCode = 403;
+            err.code = 'EMAIL_NOT_VERIFIED';
+            err.email = rawUser.email;
+            throw err;
+        }
+
         return this.sanitize(rawUser);
     }
 
@@ -185,6 +210,11 @@ class UserModel {
             email,
             password_hash: hashPassword(plainPassword),
             role: requestedRole,
+            email_verified: false,
+            email_verify_token_hash: null,
+            email_verify_expires_at: null,
+            reset_token_hash: null,
+            reset_token_expires_at: null,
             graduationYear,
             department: data.department ? String(data.department).trim() : 'Yönetim Bilişim Sistemleri',
             company: data.company ? String(data.company).trim() : null,
@@ -194,6 +224,115 @@ class UserModel {
 
         users.push(newUser);
         return this.sanitize(newUser);
+    }
+
+    // AUTH: E-posta doğrulama token'ı üret (rastgele, tek kullanımlık, 24 saat — DB'de sadece SHA-256 hash saklanır)
+    static createEmailVerificationToken(userId) {
+        const rawUser = users.find(u => u.id === Number(userId));
+        if (!rawUser) return null;
+
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        rawUser.email_verify_token_hash = hashActionToken(rawToken);
+        rawUser.email_verify_expires_at = Date.now() + VERIFY_TOKEN_TTL_MS;
+        return rawToken;
+    }
+
+    // AUTH: E-posta doğrulama token'ını tüket (tek kullanımlık)
+    static verifyEmailByToken(rawToken) {
+        const cleanToken = typeof rawToken === 'string' ? rawToken.trim() : '';
+        if (!cleanToken) {
+            const err = new Error('INVALID_VERIFY_TOKEN: Doğrulama token\'ı eksik.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const tokenHash = hashActionToken(cleanToken);
+        const rawUser = users.find(u => u.email_verify_token_hash === tokenHash);
+        if (!rawUser) {
+            const err = new Error('INVALID_VERIFY_TOKEN: Doğrulama bağlantısı geçersiz veya daha önce kullanılmış.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        if (!rawUser.email_verify_expires_at || Date.now() > rawUser.email_verify_expires_at) {
+            rawUser.email_verify_token_hash = null;
+            rawUser.email_verify_expires_at = null;
+            const err = new Error('EXPIRED_VERIFY_TOKEN: Doğrulama bağlantısının süresi dolmuş (24 saat). Lütfen yeni bağlantı isteyin.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        rawUser.email_verified = true;
+        rawUser.email_verify_token_hash = null;
+        rawUser.email_verify_expires_at = null;
+        return this.sanitize(rawUser);
+    }
+
+    // AUTH: Şifre sıfırlama token'ı üret (rastgele, tek kullanımlık, 1 saat — DB'de sadece SHA-256 hash saklanır)
+    static createPasswordResetToken(email) {
+        const rawUser = this.findRawByEmail(email);
+        if (!rawUser) return null;
+
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        rawUser.reset_token_hash = hashActionToken(rawToken);
+        rawUser.reset_token_expires_at = Date.now() + RESET_TOKEN_TTL_MS;
+        return {
+            user: this.sanitize(rawUser),
+            rawToken
+        };
+    }
+
+    // AUTH: Şifre sıfırlama token'ının geçerli olup olmadığını kontrol et (tüketmeden)
+    static findUserByValidResetToken(rawToken) {
+        const cleanToken = typeof rawToken === 'string' ? rawToken.trim() : '';
+        if (!cleanToken) return null;
+
+        const tokenHash = hashActionToken(cleanToken);
+        const rawUser = users.find(u => u.reset_token_hash === tokenHash);
+        if (!rawUser) return null;
+        if (!rawUser.reset_token_expires_at || Date.now() > rawUser.reset_token_expires_at) {
+            return null;
+        }
+        return this.sanitize(rawUser);
+    }
+
+    // AUTH: Token ile şifreyi sıfırla (tek kullanımlık; başarılı olunca token hash silinir)
+    static resetPasswordByToken(rawToken, newPassword) {
+        const cleanToken = typeof rawToken === 'string' ? rawToken.trim() : '';
+        if (!cleanToken) {
+            const err = new Error('INVALID_RESET_TOKEN: Şifre sıfırlama bağlantısı geçersiz.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const plainPassword = String(newPassword || '');
+        if (plainPassword.length < 6) {
+            const err = new Error('VALIDATION_ERROR: Yeni şifre en az 6 karakter olmalıdır.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const tokenHash = hashActionToken(cleanToken);
+        const rawUser = users.find(u => u.reset_token_hash === tokenHash);
+        if (!rawUser) {
+            const err = new Error('INVALID_RESET_TOKEN: Şifre sıfırlama bağlantısı geçersiz veya daha önce kullanılmış.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        if (!rawUser.reset_token_expires_at || Date.now() > rawUser.reset_token_expires_at) {
+            rawUser.reset_token_hash = null;
+            rawUser.reset_token_expires_at = null;
+            const err = new Error('EXPIRED_RESET_TOKEN: Şifre sıfırlama bağlantısının süresi dolmuş (1 saat). Lütfen yeni bağlantı isteyin.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        rawUser.password_hash = hashPassword(plainPassword);
+        rawUser.email_verified = true;
+        rawUser.reset_token_hash = null;
+        rawUser.reset_token_expires_at = null;
+        return this.sanitize(rawUser);
     }
 
     // CRUD: Create (Seed ve admin/genel oluşturma uyumluluğu)
@@ -232,7 +371,18 @@ class UserModel {
             throw new Error(`VALIDATION_ERROR: ${validation.error}`);
         }
 
-        const { id: _ignoredId, password, password_hash: _ignoredHash, role, ...rest } = updateData;
+        const {
+            id: _ignoredId,
+            password,
+            password_hash: _ignoredHash,
+            role,
+            email_verified: _ignoredVerified,
+            email_verify_token_hash: _ignoredVerifyHash,
+            email_verify_expires_at: _ignoredVerifyExp,
+            reset_token_hash: _ignoredResetHash,
+            reset_token_expires_at: _ignoredResetExp,
+            ...rest
+        } = updateData;
         const requestedRole = role !== undefined ? String(role).trim().toLowerCase() : null;
         if (requestedRole !== null && !ALLOWED_ROLES.includes(requestedRole)) {
             throw new Error(`VALIDATION_ERROR: Geçersiz rol '${role}'.`);
@@ -243,6 +393,11 @@ class UserModel {
             id: Number(id),
             email: rest.email ? rest.email.trim().toLowerCase() : users[index].email,
             role: requestedRole || users[index].role || 'alumni',
+            email_verified: users[index].email_verified !== false,
+            email_verify_token_hash: users[index].email_verify_token_hash || null,
+            email_verify_expires_at: users[index].email_verify_expires_at || null,
+            reset_token_hash: users[index].reset_token_hash || null,
+            reset_token_expires_at: users[index].reset_token_expires_at || null,
             password_hash: password ? hashPassword(password) : users[index].password_hash
         };
         return this.sanitize(users[index]);
@@ -260,7 +415,18 @@ class UserModel {
             throw new Error(`VALIDATION_ERROR: ${validation.error}`);
         }
 
-        const { id: _ignoredId, password, password_hash: _ignoredHash, role, ...rest } = partialData;
+        const {
+            id: _ignoredId,
+            password,
+            password_hash: _ignoredHash,
+            role,
+            email_verified: _ignoredVerified,
+            email_verify_token_hash: _ignoredVerifyHash,
+            email_verify_expires_at: _ignoredVerifyExp,
+            reset_token_hash: _ignoredResetHash,
+            reset_token_expires_at: _ignoredResetExp,
+            ...rest
+        } = partialData;
         const requestedRole = role !== undefined ? String(role).trim().toLowerCase() : null;
         if (requestedRole !== null && !ALLOWED_ROLES.includes(requestedRole)) {
             throw new Error(`VALIDATION_ERROR: Geçersiz rol '${role}'.`);

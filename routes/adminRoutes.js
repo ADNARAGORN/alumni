@@ -29,4 +29,8 @@ router.post('/applications/:id/delete', AdminController.deleteApplicationWeb);
 router.post('/announcements', AdminController.createAnnouncementWeb);
 router.post('/announcements/:id/delete', AdminController.deleteAnnouncementWeb);
 
+// Mail Servisi Testi (Mailtrap / SMTP)
+router.post('/test-mail', AdminController.sendTestMailWeb);
+router.post('/test-mail/verify', AdminController.verifyMailWeb);
+
 module.exports = router;

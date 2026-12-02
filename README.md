@@ -29,39 +29,55 @@ Temel amacımız; mezunların kariyer yolculuklarını takip etmek, öğrenciler
 
 ---
 
-## 🏛️ Mimari Yapı: Model-View-Controller (MVC)
+## 🏛️ Mimari Yapı: 6 Katmanlı MVC + Service Layer
 
-Bu proje, kodun sürdürülebilirliğini, okunabilirliğini ve sorumlulukların ayrıştırılmasını (Separation of Concerns) sağlamak amacıyla **MVC (Model-View-Controller)** mimari deseni temel alınarak tasarlanmıştır.
+Bu proje, sorumlulukların net biçimde ayrıştırılması (*Separation of Concerns*) ve 3. parti servislere gevşek bağlılık (*Loose Coupling*) sağlamak amacıyla **6 katmanlı mimari** üzerine kurulmuştur: **`Route` · `Middleware` · `Controller` · `Model` · `View` · `Service Layer`**.
 
-### 📐 MVC Bileşenleri ve Sorumluluk Dağılımı
+### 📐 6 Katman ve Sorumluluk Dağılımı
 
 ```mermaid
 graph TD
-    Client([İstemci / Tarayıcı / Postman]) -->|HTTP İstekleri| Routes[Routes / Router]
-    Routes -->|Yönlendirme| Controller[Controller: İş Mantığı & Durum Yönetimi]
-    Controller -->|Veri & Kural Doğrulama| Model[Model: Veri Yapısı & Validasyon]
-    Model -->|İşlenmiş Veri| Controller
-    Controller -->|Çıktı Formatı| View[View: JSON / HTML Arayüz]
+    Client(["İstemci / Tarayıcı / Postman"]) -->|HTTP İstekleri| Routes["1. Routes: Which door?"]
+    Routes --> Middleware["2. Middleware: May it come in?"]
+    Middleware --> Controller["3. Controller: What was asked, what do we answer?"]
+    Controller -->|Veri & Validasyon| Model["4. Model: What is in the table?"]
+    Model --> Controller
+    Controller -->|HTML / JSON Çıktı| View["5. View: What does the person see?"]
     View -->|HTTP Yanıtı| Client
+    Controller -->|Dış İşlemler| Services["6. Service Layer: Our own small functions"]
+    Env[".env Secrets (Only Services Read)"] --> Services
+    Services -->|SMTP / HTTPS| External(["External Software: Mailtrap / Brevo · Turnstile · Cloudinary · Telegram"])
 ```
 
-#### 1. 🛣️ Routes (Yönlendirme Katmanı - Table of Contents)
-* **Görevi:** Gelen HTTP isteklerini (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) karşılar ve ilgili Controller fonksiyonuna yönlendirir.
-* **Kural:** Rotalar içinde doğrudan iş mantığı, veri manipülasyonu veya kural kontrolleri barındırılmaz; rota bir "içindekiler tablosu" gibi yalnızca adresleme yapar.
+| # | Katman | Klasör | Temel Sorusu | Sorumluluğu |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | **Routes** | `routes/` | *"Which door?"* | Gelen HTTP isteklerini (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) doğru controller'a yönlendirir; iş mantığı barındırmaz. |
+| **2** | **Middleware** | `middleware/` | *"May it come in?"* | Loglama, JWT/Cookie oturum okuma, `401` kimlik doğrulama, `403` rol/sahiplik kontrolü ve `404`/`5xx` korumasını yürütür. |
+| **3** | **Controller** | `controllers/` | *"What was asked, what do we answer?"* | İsteği okur, Model ve Service katmanlarını koordine eder, uygun HTTP durum kodu ve View çıktısını döner. |
+| **4** | **Model** | `models/` | *"What is in the table?"* | Veri yapısını, ilişkileri ve iş/doğrulama kurallarını tek merkezde (*One Rule, One Place*) tutar. |
+| **5** | **View** | `views/` & `public/` | *"What does the person see?"* | Aynı veri için iki yüz (*Two Faces*) sunar: API istemcileri için JSON, son kullanıcılar için HTML arayüz. |
+| **6** | **Service Layer** | `services/` | *"How do we talk to external software?"* | E-posta, CAPTCHA, dosya/görsel yükleme ve bildirim gibi dış servislerle yalnızca kendi küçük fonksiyonlarımız üzerinden konuşur. |
 
-#### 2. 🧠 Controller (Yönetici & Akış Katmanı)
-* **Görevi:** İstemciden gelen isteği (`req`) okur, parametreleri ayrıştırır, Model ile iletişim kurar ve istemciye uygun HTTP durum kodu (`200`, `201`, `400`, `404`, `409`) ile yanıtı (`res`) döner.
-* **Kural:** Verinin nasıl saklandığını veya fiziksel yapısını bilmez; iş akışını yönetir ve Model'den dönen sonuca göre yanıtı şekillendirir.
+---
 
-#### 3. 📦 Model (Veri & Kurallar - Data & Validation)
-* **Görevi:** Veri yapısını, veri kaynağını (bellek içi liste veya ilişkisel veritabanı) ve iş kurallarını (`Rules & Validation`) tek bir merkezde barındırır.
-* **Kural (One Rule, One Place):** İş ve doğrulama kuralları (örneğin: *"Her kullanıcının e-posta adresi zorunludur"*) rotalarda veya controller içinde tekrarlanmaz; doğrudan Model katmanında tek bir yerde tanımlanır. Veritabanına geçildiğinde controller veya view değişmeden sadece Model güncellenir.
+## 🌐 Dış Servisler & Entegrasyonlar (Service Layer)
 
-#### 4. 👁️ View (Görünüm & Çıktı Katmanı - Two Faces)
-* **Görevi:** İstemciye sunulacak çıktıyı biçimlendirir.
-* **Kural:** Sistem aynı veri için iki farklı yüz sunabilir:
-  * **Programlar / API İstemcileri için:** JSON çıktısı (`res.json()`),
-  * **Son kullanıcılar için:** HTML sayfaları / Tablo arayüzü (`res.sendFile()` veya şablon motorları).
+> *"Leaving it to the experts: A service is our own small function that talks to someone else's software."*
+
+E-posta gönderimi, bot doğrulaması, görsel barındırma ve anlık bildirim gibi uzmanlık gerektiren işler doğrudan controller içine gömülmez; **`services/`** katmanı üzerinden harici sağlayıcılara devredilir.
+
+| Servis Dosyası & Fonksiyonu | Sağlayıcı (External Software) | Protokol / Akış | Durum & Görevi |
+| :--- | :--- | :--- | :--- |
+| **`services/mailService.js`** (`sendMail`, `verifyMailConnection`, `renderBrandedEmail`) | **Mailtrap Sandbox** *(test)* · **Brevo** *(gerçek kutu)* | `SMTP` (port `2525`, 5s timeout) | ✅ **Aktif:** Kayıt e-posta doğrulama, şifre sıfırlama ve Admin Panel mail testi (`brand.md` HTML şablonuyla). |
+| **`services/captchaService.js`** (`verify`, `getSiteKey`) | **Cloudflare Turnstile** | `HTTPS` (`siteverify`, 5s timeout) | ✅ **Aktif:** `/register` ve `/forgot-password` formlarında tıklamalı bot koruması (tarayıcı kutuyu gösterir, sunucu doğrular). |
+| **`services/imageService.js`** (`upload`) | **Cloudinary** | `HTTPS` (SHA-1 imzalı REST API) | ✅ **Aktif:** `/profile` üzerinden profil fotoğrafı yükleme (`photo in → https://res.cloudinary.com/... out`, maks 5 MB). |
+| **`services/notifyService.js`** *(Opsiyonel / Gelecek)* | **Telegram Bot API** | `HTTPS` (`api.telegram.org`) | 📋 **Planlı:** Yeni ilan/duyuru için ücretsiz anlık bildirim entegrasyon noktası. |
+
+### 🧭 Service Layer Tasarım Kuralları
+* **🔐 `.env` Gizlilik Kuralı:** `MAIL_HOST`, `MAIL_USER`, `MAIL_PASS`, `APP_URL`, `TURNSTILE_SECRET_KEY`, `CLOUDINARY_URL`, `TELEGRAM_BOT_TOKEN` anahtarlarını **yalnızca `services/` katmanı okur**. `.env` asla GitHub'a gönderilmez; `.example.env` dosyasında yalnızca anahtar isimleri yer alır.
+* **🔄 Sağlayıcı Değiştirme (*Change the Company, Not the Code*):** Aynı protokolü kullanan başka bir sağlayıcıya geçişte (ör. `MAIL_HOST=sandbox.smtp.mailtrap.io` → `MAIL_HOST=smtp-relay.brevo.com`) **0 satır kod** değiştirilir; yalnızca `.env` güncellenir.
+* **✉️ E-posta Doğrulama Güvenliği (*Prove Your Email*):** `sign up → sendMail → inbox → /verify-email?token=... → log in` akışında üretilen doğrulama token'ı rastgele, tek kullanımlık ve 24 saat geçerlidir; veritabanında ham token yerine yalnızca **hash'i** saklanır.
+* **🧯 Dış Servis Kesintisi (*When the Outside Is Down*):** Dış servis (ör. SMTP) 5 saniye içinde yanıt vermezse ana işlem bozulmaz (kullanıcı kaydı yine tamamlanır), ekranda *"doğrulama linki gönderilemedi"* uyarısı ve **"Linki Tekrar Gönder"** seçeneği sunulur. Ayrıca `/api/health` uç noktası mail servisi erişilemezse **`503 Service Unavailable`** döner.
 
 ### ⚖️ Architectural Comparison: `ApiUserController` vs `UserController`
 
@@ -143,16 +159,19 @@ Sistem, **Authentication (Kimsin? → `401 Unauthorized`)** ve **Authorization /
 
 | HTTP Metodu | Endpoint | Erişim | Açıklama |
 | :--- | :--- | :--- | :--- |
-| **`GET/POST`** | `/register` · `/api/auth/register` | Public | Yeni kullanıcı kaydı (`student` / `alumni`; self-admin kapalı) |
-| **`GET/POST`** | `/login` · `/api/auth/login` | Public | Kimlik doğrulama, JWT ve `HttpOnly` cookie üretimi |
+| **`GET/POST`** | `/register` · `/api/auth/register` | Public | Yeni kullanıcı kaydı (Turnstile bot korumalı + 24 saatlik doğrulama e-postası gönderir) |
+| **`GET/POST`** | `/verify-email` · `/resend-verification` | Public | E-posta doğrulama (SHA-256 hash'li tek kullanımlık token) ve linki tekrar gönderme |
+| **`GET/POST`** | `/forgot-password` · `/reset-password` | Public | Şifre sıfırlama e-postası (Turnstile korumalı) ve 1 saatlik tek kullanımlık token ile yeni şifre |
+| **`GET/POST`** | `/login` · `/api/auth/login` | Public | Kimlik doğrulama (`email_verified` kontrolü + JWT ve `HttpOnly` cookie üretimi) |
 | **`GET/POST`** | `/logout` · `/api/auth/logout` | Public | Çerezi temizler ve aktif JWT'yi kara listeye alır |
 | **`GET`** | `/api/auth/me` | Auth (`401`) | Aktif oturumdaki kullanıcı bilgisini döner |
 | **`GET`** | `/api/auth/navigation` | Public | Oturumdaki role göre dinamik menü öğelerini döner |
-| **`GET/POST`** | `/profile` · `GET /api/profile` | Auth (`401`) | Kullanıcıya özel profil, kişisel istatistik ve profil güncelleme |
+| **`POST`** | `/api/auth/verify-captcha` | Public | Cloudflare Turnstile token sunucu doğrulaması |
+| **`GET/POST`** | `/profile` · `POST /profile/avatar` · `POST /api/profile/avatar` | Auth (`401`) | Kullanıcıya özel profil, kişisel istatistik ve Cloudinary profil fotoğrafı yükleme |
 | **`GET/POST`** | `/my-applications` | Auth (`401`) | Yalnızca giriş yapan kullanıcının kendi iş başvuruları |
 | **`GET/POST`** | `/my-jobs` | `alumni`, `admin` (`403`) | Yalnızca kullanıcının kendi yayınladığı iş ilanları |
-| **`GET/POST`** | `/admin/*` | Yalnızca `admin` (`403`) | Admin yönetim paneli (kullanıcı, rol, ilan, başvuru, duyuru) |
-| **`GET/PATCH`** | `/api/admin/overview`, `/api/admin/users/:id/role`, `/api/admin/applications/:id/status` | Yalnızca `admin` (`403`) | Admin JSON yönetim API'leri |
+| **`GET/POST`** | `/admin/*` (`POST /admin/test-mail`, `/admin/test-mail/verify`) | Yalnızca `admin` (`403`) | Admin yönetim paneli (kullanıcı, rol, ilan, başvuru, duyuru + canlı Mailtrap/SMTP testi) |
+| **`GET/PATCH/POST`** | `/api/admin/overview`, `/api/admin/users/:id/role`, `/api/admin/applications/:id/status`, `/api/admin/test-mail` | Yalnızca `admin` (`403`) | Admin JSON yönetim ve mail test API'leri |
 
 ---
 
@@ -191,7 +210,7 @@ Sunucu varsayılan olarak `http://localhost:3000` adresinde çalışacaktır.
 
 Projede yer alan tüm RESTful API servisleri **Swagger UI (OpenAPI)** standartlarına uygun olarak dokümante edilmiştir. Swagger arayüzü sayesinde, kodlara bakmanıza gerek kalmadan tüm endpoint'leri tarayıcınız üzerinden görsel olarak inceleyebilir ve interaktif şekilde test edebilirsiniz.
 
-Projeyi çalıştırdıktan sonra tarayıcınızdan aşağıdaki adrese giderek dokümantasyona ulaşabilirsiniz:
+Projeyi çalıştırdıktan sonra **Admin hesabıyla giriş yaparak** (`adnan@example.com`) dokümantasyona ulaşabilirsiniz *(normal kullanıcılar ve misafirler `401`/`403` alır)*:
 👉 **`http://localhost:3000/api/swagger`**
 
 ---
@@ -202,7 +221,7 @@ Geliştirilmekte olan sisteme ait temel RESTful servisler aşağıdaki tabloda l
 
 | HTTP Metodu | Endpoint | Açıklama | Başarılı Durum |
 | :--- | :--- | :--- | :--- |
-| **`GET`** | `/api/health` | Sunucu sağlık ve veritabanı bağlantı kontrolü | `200 OK` |
+| **`GET`** | `/api/health` | Sunucu, veritabanı ve canlı SMTP/mail sağlık kontrolü (mail erişilemezse `503`) | `200 OK` / `503` |
 | **`GET`** | `/api/users` | Sistemdeki tüm kullanıcıları listeler | `200 OK` |
 | **`POST`** | `/api/users` | Yeni bir kullanıcı / mezun kaydeder | `201 Created` |
 | **`GET`** | `/api/users/:id` | ID'si verilen kullanıcının detaylarını getirir | `200 OK` |
@@ -227,9 +246,10 @@ Geliştirilmekte olan sisteme ait temel RESTful servisler aşağıdaki tabloda l
 
 ### 🖥️ Web Kullanıcı Arayüzleri (HTML Views)
 * **Ana Sayfa:** `http://localhost:3000/`
-* **Kayıt Ol / Giriş Yap / Çıkış:** `http://localhost:3000/register`, `http://localhost:3000/login`, `http://localhost:3000/logout`
-* **Kullanıcıya Özel Sayfalar:** `http://localhost:3000/profile`, `http://localhost:3000/my-applications`, `http://localhost:3000/my-jobs`
-* **Admin Paneli (`admin`):** `http://localhost:3000/admin`
+* **Kayıt Ol / E-posta Doğrulama / Giriş / Şifre Sıfırlama:** `http://localhost:3000/register`, `http://localhost:3000/verify-email`, `http://localhost:3000/login`, `http://localhost:3000/forgot-password`, `http://localhost:3000/logout`
+* **Kullanıcıya Özel Sayfalar:** `http://localhost:3000/profile` *(Cloudinary avatar yükleme dahil)*, `http://localhost:3000/my-applications`, `http://localhost:3000/my-jobs`
+* **Admin Paneli (`admin`):** `http://localhost:3000/admin` *(Canlı Mailtrap/SMTP testi dahil)*
+* **Swagger Dokümantasyonu (`admin`):** `http://localhost:3000/api/swagger`
 * **Kullanıcı Yönetimi:** `http://localhost:3000/users`
 * **İş İlanları:** `http://localhost:3000/jobs`
 * **İş Başvuruları:** `http://localhost:3000/applications`

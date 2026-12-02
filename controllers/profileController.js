@@ -3,6 +3,7 @@ const UserModel = require('../models/userModel');
 const JobPostingModel = require('../models/jobPostingModel');
 const ApplicationModel = require('../models/applicationModel');
 const ProfileViews = require('../views/profileViews');
+const imageService = require('../services/imageService');
 
 class ProfileController {
     // 1. WEB: KİŞİSEL PROFİL SAYFASI (GET /profile)
@@ -24,6 +25,7 @@ class ProfileController {
                 myApplications,
                 allJobs,
                 applicantsOnMyJobsCount,
+                imageConfig: imageService.getImageConfigStatus(),
                 errorMessage: req.query ? req.query.error : null,
                 successMessage: req.query ? req.query.success : null
             });
@@ -55,6 +57,39 @@ class ProfileController {
             return res.redirect('/profile?success=' + encodeURIComponent('Profil bilgileriniz başarıyla güncellendi!'));
         } catch (error) {
             return res.redirect('/profile?error=' + encodeURIComponent(error.message.replace(/^VALIDATION_ERROR:\s*/, '')));
+        }
+    }
+
+    // 2B. WEB: PROFİL FOTOĞRAFI YÜKLE (POST /profile/avatar -> Cloudinary imageService)
+    static async uploadAvatarWeb(req, res) {
+        try {
+            const uploaded = await imageService.upload(req.file, { publicIdPrefix: `user_${req.user.id}` });
+            UserModel.patch(req.user.id, { avatarUrl: uploaded.url });
+            return res.redirect('/profile?success=' + encodeURIComponent('Profil fotoğrafınız Cloudinary üzerine yüklendi ve güncellendi!'));
+        } catch (error) {
+            const cleanMessage = error.message.replace(/^(IMAGE_VALIDATION_ERROR|IMAGE_NOT_CONFIGURED|CLOUDINARY_UPLOAD_FAILED|CLOUDINARY_TIMEOUT):\s*/, '');
+            return res.redirect('/profile?error=' + encodeURIComponent(cleanMessage));
+        }
+    }
+
+    // 2C. API: PROFİL FOTOĞRAFI YÜKLE (POST /api/profile/avatar -> Cloudinary imageService)
+    static async uploadAvatarApi(req, res) {
+        try {
+            const uploaded = await imageService.upload(req.file, { publicIdPrefix: `user_${req.user.id}` });
+            const updatedUser = UserModel.patch(req.user.id, { avatarUrl: uploaded.url });
+            return res.status(200).json({
+                message: 'Profil fotoğrafı başarıyla yüklendi!',
+                avatarUrl: uploaded.url,
+                user: updatedUser
+            });
+        } catch (error) {
+            const status = error.statusCode || 503;
+            return res.status(status).json({
+                status,
+                error: status === 400 ? 'Bad Request' : 'Service Unavailable',
+                reason: error.message.replace(/^(IMAGE_VALIDATION_ERROR|IMAGE_NOT_CONFIGURED|CLOUDINARY_UPLOAD_FAILED|CLOUDINARY_TIMEOUT):\s*/, ''),
+                imageConfig: imageService.getImageConfigStatus()
+            });
         }
     }
 

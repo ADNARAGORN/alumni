@@ -7,6 +7,8 @@ const swaggerDocument = require('./swagger.json');
 
 const loggerMiddleware = require('./middleware/loggerMiddleware');
 const attachUserMiddleware = require('./middleware/attachUserMiddleware');
+const requireAuth = require('./middleware/authMiddleware');
+const { requireRole } = require('./middleware/roleMiddleware');
 const notFoundGuardian = require('./middleware/notFoundMiddleware');
 const errorGuardian = require('./middleware/errorMiddleware');
 
@@ -26,18 +28,33 @@ app.use(attachUserMiddleware);
 
 
 const DatabaseConnection = require('./config/db');
+const { verifyMailConnection } = require('./services/mailService');
+const { getCaptchaConfigStatus } = require('./services/captchaService');
+const { getImageConfigStatus } = require('./services/imageService');
 
 // 2. Hafta - Ana Sayfa
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// 1. ADIM: Health Check (Veritabanı bağlantı durumunu da gösterir)
-app.get('/api/health', (req, res) => {
-    res.json({
-        status: "success",
-        message: "Server is healthy and running!",
-        database: DatabaseConnection.getStatus()
+// 1. ADIM & 7. KUTU: Health Check (Veritabanı + Mail/SMTP canlı kontrolü — mail erişilemezse 503)
+app.get('/api/health', async (req, res) => {
+    const mailCheck = await verifyMailConnection();
+    const isHealthy = Boolean(mailCheck.ok);
+    const statusCode = isHealthy ? 200 : 503;
+
+    return res.status(statusCode).json({
+        status: isHealthy ? 'healthy' : 'degraded',
+        message: isHealthy
+            ? 'Server and mail service are healthy and running!'
+            : 'Server is running, but the external mail service check failed (503).',
+        timestamp: new Date().toISOString(),
+        database: DatabaseConnection.getStatus(),
+        services: {
+            mail: mailCheck,
+            captcha: getCaptchaConfigStatus(),
+            image: getImageConfigStatus()
+        }
     });
 });
 
@@ -69,11 +86,11 @@ app.use('/api/jobs', apiJobRoutes);
 app.use('/api/applications', apiApplicationRoutes);
 app.use('/', jobWebRoutes); // /jobs ve /applications web arayüzleri
 
-// 7. ADIM: Swagger API Dokümantasyonu
-app.use('/api/swagger', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+// 7. ADIM: Swagger API Dokümantasyonu (Yalnızca Admin rolü erişebilir)
+app.use('/api/swagger', requireAuth, requireRole('admin'), swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
-// /swagger adresine girilirse otomatik olarak /api/swagger'a yönlendir
-app.get('/swagger', (req, res) => {
+// /swagger adresine girilirse otomatik olarak /api/swagger'a yönlendir (Yalnızca Admin)
+app.get('/swagger', requireAuth, requireRole('admin'), (req, res) => {
     res.redirect('/api/swagger');
 });
 

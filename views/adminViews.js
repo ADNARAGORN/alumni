@@ -7,6 +7,7 @@ class AdminViews {
         jobs = [],
         applications = [],
         announcements = [],
+        mailConfig = { configured: false, host: null, port: 2525, from: '' },
         currentUser = null,
         errorMessage = null,
         successMessage = null
@@ -157,6 +158,7 @@ class AdminViews {
                     </div>
                     <div class="action-row">
                         <span class="tag-square tag-gold">Yönetici: ${escapeHtml(currentUser ? currentUser.name : 'Admin')}</span>
+                        <a href="#mail-test" class="btn btn-primary btn-sm">Mail Testi &rarr;</a>
                         <a href="/api/admin/overview" target="_blank" class="btn btn-outline btn-sm">Admin JSON API</a>
                     </div>
                 </div>
@@ -342,6 +344,51 @@ class AdminViews {
                                     <textarea id="admin-a-content" name="content" rows="3" placeholder="Duyuru metnini yazın..." required></textarea>
                                 </div>
                                 <button type="submit" class="btn btn-gold">Duyuru Yayınla &rarr;</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 05. E-POSTA SERVİSİ TESTİ (MAILTRAP / SMTP) -->
+                    <div id="mail-test" style="margin-top:52px;">
+                        <span class="kicker">05 / Service Layer · SMTP E-posta Testi</span>
+                        <h2 style="font-family:var(--font-display); font-size:28px; color:var(--color-navy); margin:0 0 18px 0;">Mail Servisi Testi (Mailtrap / SMTP)</h2>
+
+                        <div class="panel-card">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:16px; margin-bottom:20px; border-bottom:1px solid var(--color-border);">
+                                <div>
+                                    <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--color-navy); margin-bottom:4px;">Aktif SMTP Yapılandırması (.env)</div>
+                                    <div style="font-family:var(--font-mono); font-size:12px; color:var(--color-muted);">
+                                        Host: <strong>${escapeHtml(mailConfig.host || 'Tanımlı değil')}</strong> ·
+                                        Port: <strong>${escapeHtml(mailConfig.port || 2525)}</strong> ·
+                                        From: <strong>${escapeHtml(mailConfig.from || '-')}</strong>
+                                    </div>
+                                </div>
+                                <div class="action-row">
+                                    <span class="tag-square ${mailConfig.configured ? 'tag-success' : 'tag-warning'}">
+                                        ${mailConfig.configured ? 'SMTP Hazır' : 'SMTP Eksik'}
+                                    </span>
+                                    <form action="/admin/test-mail/verify" method="POST" style="display:inline;">
+                                        <button type="submit" class="btn btn-outline btn-sm">Bağlantıyı Doğrula (5s)</button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <form action="/admin/test-mail" method="POST">
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+                                    <div class="form-group">
+                                        <label for="admin-m-to">Alıcı E-posta (To) *</label>
+                                        <input type="email" id="admin-m-to" name="to" value="${escapeHtml(currentUser ? currentUser.email : 'adnan@example.com')}" placeholder="alici@example.com" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="admin-m-subject">Konu (Subject) *</label>
+                                        <input type="text" id="admin-m-subject" name="subject" value="Alumni Tracking System · Admin Panel Test E-postası" required>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="admin-m-msg">Mesaj İçeriği (Brand Kit HTML şablonuyla gönderilir) *</label>
+                                    <textarea id="admin-m-msg" name="message" rows="3" required>Merhaba! Bu e-posta Alumni Admin Paneli üzerinden services/mailService.js aracılığıyla test amaçlı gönderilmiştir.</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Test E-postası Gönder &rarr;</button>
                             </form>
                         </div>
                     </div>

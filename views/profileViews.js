@@ -9,6 +9,7 @@ class ProfileViews {
         myApplications = [],
         allJobs = [],
         applicantsOnMyJobsCount = 0,
+        imageConfig = { configured: false, cloudName: null },
         errorMessage = null,
         successMessage = null
     }) {
@@ -145,6 +146,17 @@ class ProfileViews {
                 </div>
             `;
 
+        const initials = String(user.name || 'A')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(part => part[0].toUpperCase())
+            .join('');
+
+        const avatarPreviewHtml = user.avatarUrl
+            ? `<img src="${escapeHtml(user.avatarUrl)}" alt="${escapeHtml(user.name)}" style="width:76px; height:76px; object-fit:cover; border:2px solid var(--color-gold); display:block;">`
+            : `<div style="width:76px; height:76px; background:var(--color-navy); color:var(--color-gold); display:grid; place-items:center; font-family:var(--font-display); font-size:26px; font-weight:700; border:2px solid var(--color-gold);">${escapeHtml(initials)}</div>`;
+
         const bodyHtml = `
             <section class="page-head">
                 <div class="container page-head-row">
@@ -173,8 +185,14 @@ class ProfileViews {
                         <!-- SOL: KİŞİSEL ÖZET + SON BAŞVURULAR -->
                         <div>
                             <div class="panel-card" style="margin-bottom:28px;">
-                                <span class="kicker">Hesap Kartım</span>
-                                <h2 style="font-family:var(--font-display); font-size:24px; color:var(--color-navy); margin:4px 0 18px 0;">${escapeHtml(user.name)}</h2>
+                                <div style="display:flex; align-items:center; gap:18px; margin-bottom:20px; padding-bottom:18px; border-bottom:1px solid var(--color-border); flex-wrap:wrap;">
+                                    ${avatarPreviewHtml}
+                                    <div>
+                                        <span class="kicker">Hesap Kartım</span>
+                                        <h2 style="font-family:var(--font-display); font-size:24px; color:var(--color-navy); margin:4px 0 4px 0;">${escapeHtml(user.name)}</h2>
+                                        <span class="tag-square ${roleBadgeClass}">${escapeHtml(user.role)}</span>
+                                    </div>
+                                </div>
                                 <div class="detail-row">
                                     <span class="detail-label">E-posta</span>
                                     <span class="detail-value">${escapeHtml(user.email)}</span>
@@ -228,8 +246,25 @@ class ProfileViews {
                             ${roleSpecificSection}
                         </div>
 
-                        <!-- SAĞ: HIZLI PROFİL GÜNCELLEME FORMU -->
+                        <!-- SAĞ: PROFİL FOTOĞRAFI (CLOUDINARY) + HIZLI PROFİL GÜNCELLEME FORMU -->
                         <aside class="panel panel-sticky">
+                            <div style="padding-bottom:22px; margin-bottom:22px; border-bottom:1px solid var(--color-border);">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                                    <span class="kicker" style="margin:0;">Cloudinary · Görsel Servisi</span>
+                                    <span class="tag-square ${imageConfig.configured ? 'tag-success' : 'tag-warning'}">
+                                        ${imageConfig.configured ? 'Hazır' : 'URL Bekleniyor'}
+                                    </span>
+                                </div>
+                                <h2 class="panel-title" style="margin-bottom:10px;">Profil Fotoğrafı</h2>
+                                <form action="/profile/avatar" method="POST" enctype="multipart/form-data">
+                                    <div class="form-group" style="margin-bottom:10px;">
+                                        <label for="p-photo">Fotoğraf Seç (JPG/PNG/WebP · Maks 5 MB)</label>
+                                        <input type="file" id="p-photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-gold btn-block btn-sm">Fotoğrafı Yükle &rarr;</button>
+                                </form>
+                            </div>
+
                             <span class="kicker">Bilgilerimi Düzenle</span>
                             <h2 class="panel-title">Profilimi Güncelle</h2>
                             <form action="/profile" method="POST">

@@ -50,7 +50,13 @@ function renderLayout({ title, activePath = '', bodyHtml, currentUser = null }) 
     <header class="navbar">
         <div class="container navbar-inner">
             <a href="/" class="brand">
-                <div class="brand-mark">A</div>
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter">
+                        <path d="M2 10l10-5 10 5-10 5-10-5z"/>
+                        <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>
+                        <path d="M22 10v6"/>
+                    </svg>
+                </div>
                 <span class="brand-title">Alumni</span>
             </a>
 
@@ -79,7 +85,6 @@ function renderLayout({ title, activePath = '', bodyHtml, currentUser = null }) 
                 <a href="/about">Hakkımızda</a>
                 <a href="/login">Giriş Yap</a>
                 <a href="/register">Kayıt Ol</a>
-                <a href="/api/swagger">Swagger UI</a>
                 <a href="/404">404 Sayfası</a>
             </div>
         </div>

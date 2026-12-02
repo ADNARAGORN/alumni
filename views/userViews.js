@@ -129,7 +129,10 @@ class UserViews {
             <div class="focused-wrap">
                 <div class="focused-card">
                     <span class="kicker">Mezun Profili · #${escapeHtml(user.id)}</span>
-                    <h1>${escapeHtml(user.name)}</h1>
+                    <div style="display:flex; align-items:center; gap:16px; margin:8px 0 18px 0;">
+                        ${user.avatarUrl ? `<img src="${escapeHtml(user.avatarUrl)}" alt="${escapeHtml(user.name)}" style="width:68px; height:68px; object-fit:cover; border:2px solid var(--color-gold);">` : ''}
+                        <h1 style="margin:0;">${escapeHtml(user.name)}</h1>
+                    </div>
 
                     <div class="detail-row">
                         <span class="detail-label">E-posta</span>
