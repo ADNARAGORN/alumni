@@ -59,7 +59,6 @@ class JobViews {
                     </div>
                     <div class="action-row">
                         <a href="/applications" class="btn btn-gold btn-sm">Tüm Başvurular</a>
-                        <a href="/api/jobs" target="_blank" class="btn btn-outline btn-sm">JSON API &rarr;</a>
                     </div>
                 </div>
             </section>
@@ -176,7 +175,6 @@ class JobViews {
                     </div>
                     <div class="action-row">
                         <a href="/jobs" class="btn btn-outline btn-sm">&larr; İlanlara Dön</a>
-                        <a href="/api/applications" target="_blank" class="btn btn-outline btn-sm">JSON API &rarr;</a>
                     </div>
                 </div>
             </section>

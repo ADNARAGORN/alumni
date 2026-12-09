@@ -119,7 +119,7 @@ class AuthViews {
 
                         ${turnstileSiteKey ? `
                         <div class="form-group" style="margin-top:16px;">
-                            <label>Bot Koruması (Cloudflare Turnstile) *</label>
+                            <label>Güvenlik Doğrulaması *</label>
                             <div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-theme="light"></div>
                             <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
                         </div>
@@ -189,10 +189,10 @@ class AuthViews {
         const bodyHtml = `
             <div class="focused-wrap" style="max-width:560px;">
                 <div class="focused-card">
-                    <span class="kicker">Authentication · Oturum Aç</span>
+                    <span class="kicker">Üye Girişi</span>
                     <h1>Hesabınıza Giriş Yapın</h1>
                     <p style="font-family:var(--font-editorial); font-size:18px; color:var(--color-muted); margin:0 0 24px 0;">
-                        Kayıtlı e-posta adresiniz ve şifrenizle giriş yaparak JWT oturumunuzu başlatın.
+                        Kayıtlı e-posta adresiniz ve şifrenizle Alumni ağına giriş yapın.
                     </p>
 
                     ${activeSessionBanner}
@@ -203,7 +203,7 @@ class AuthViews {
                         ${hiddenNextInput}
                         <div class="form-group">
                             <label for="email">E-posta Adresi *</label>
-                            <input type="email" id="email" name="email" value="${escapeHtml(email)}" placeholder="Örn: adnan@example.com" required>
+                            <input type="email" id="email" name="email" value="${escapeHtml(email)}" placeholder="ornek@iu.edu.tr" required>
                         </div>
 
                         <div class="form-group">
@@ -222,12 +222,6 @@ class AuthViews {
                     <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--color-border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:13px;">
                         <span class="td-muted">Henüz hesabınız yok mu?</span>
                         <a href="/register" style="color:var(--color-gold-nav); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Yeni Kayıt Oluştur &rarr;</a>
-                    </div>
-
-                    <div style="margin-top:20px; padding:14px 16px; background:var(--color-ivory); border:1px solid var(--color-border); font-size:12px; color:var(--color-muted);">
-                        <strong style="color:var(--color-navy); display:block; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.06em;">Test Hesapları (Şifre: <code>123456</code>)</strong>
-                        <div>• Admin: <code>adnan@example.com</code></div>
-                        <div>• Mezun (Alumni): <code>cagri@example.com</code></div>
                     </div>
                 </div>
             </div>
@@ -250,7 +244,7 @@ class AuthViews {
         const bodyHtml = `
             <div class="focused-wrap" style="max-width:540px;">
                 <div class="focused-card" style="text-align:center;">
-                    <span class="kicker">Authentication · Çıkış Yapıldı</span>
+                    <span class="kicker">Oturum Kapatıldı</span>
                     <h1>Oturumunuz Sonlandırıldı</h1>
                     <p style="font-family:var(--font-editorial); font-size:18px; color:var(--color-muted); margin:0 0 28px 0;">
                         ${greeting}
@@ -292,7 +286,7 @@ class AuthViews {
         const bodyHtml = `
             <div class="focused-wrap" style="max-width:560px;">
                 <div class="focused-card" style="text-align:center;">
-                    <span class="kicker">Prove Your Email · E-posta Doğrulama</span>
+                    <span class="kicker">E-posta Doğrulama</span>
                     <h1>${success ? 'E-posta Adresiniz Doğrulandı' : 'Doğrulama Tamamlanamadı'}</h1>
                     ${user ? `<p class="td-muted" style="margin:0 0 18px 0;">${escapeHtml(user.name)} (${escapeHtml(user.email)})</p>` : ''}
                     ${alertBox}
@@ -335,7 +329,7 @@ class AuthViews {
         const bodyHtml = `
             <div class="focused-wrap" style="max-width:560px;">
                 <div class="focused-card">
-                    <span class="kicker">Password Recovery · Şifre Sıfırlama</span>
+                    <span class="kicker">Şifre Sıfırlama</span>
                     <h1>Şifrenizi mi Unuttunuz?</h1>
                     <p style="font-family:var(--font-editorial); font-size:18px; color:var(--color-muted); margin:0 0 24px 0;">
                         Kayıtlı e-posta adresinizi girin; 1 saat geçerli, tek kullanımlık şifre sıfırlama bağlantısını gelen kutunuza gönderelim.
@@ -348,11 +342,11 @@ class AuthViews {
                     <form action="/forgot-password" method="POST">
                         <div class="form-group">
                             <label for="fp-email">E-posta Adresiniz *</label>
-                            <input type="email" id="fp-email" name="email" value="${escapeHtml(email)}" placeholder="Örn: cagri@example.com" required>
+                            <input type="email" id="fp-email" name="email" value="${escapeHtml(email)}" placeholder="ornek@iu.edu.tr" required>
                         </div>
                         ${turnstileSiteKey ? `
                         <div class="form-group">
-                            <label>Bot Koruması (Cloudflare Turnstile) *</label>
+                            <label>Güvenlik Doğrulaması *</label>
                             <div class="cf-turnstile" data-sitekey="${escapeHtml(turnstileSiteKey)}" data-theme="light"></div>
                             <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
                         </div>
@@ -414,7 +408,7 @@ class AuthViews {
         const bodyHtml = `
             <div class="focused-wrap" style="max-width:560px;">
                 <div class="focused-card">
-                    <span class="kicker">Password Recovery · Yeni Şifre</span>
+                    <span class="kicker">Yeni Şifre Belirleme</span>
                     <h1>Yeni Şifrenizi Belirleyin</h1>
                     <p style="font-family:var(--font-editorial); font-size:18px; color:var(--color-muted); margin:0 0 24px 0;">
                         Güvenliğiniz için en az 6 karakterli yeni bir şifre belirleyin. Bu bağlantı tek kullanımlıktır.

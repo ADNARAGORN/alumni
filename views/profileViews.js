@@ -170,7 +170,6 @@ class ProfileViews {
                     <div class="action-row">
                         <span class="tag-square ${roleBadgeClass}">${escapeHtml(roleLabelMap[user.role] || user.role)}</span>
                         ${user.role === 'admin' ? '<a href="/admin" class="btn btn-gold btn-sm">Admin Paneli &rarr;</a>' : ''}
-                        <a href="/api/profile" target="_blank" class="btn btn-outline btn-sm">Profil JSON</a>
                     </div>
                 </div>
             </section>
@@ -246,22 +245,17 @@ class ProfileViews {
                             ${roleSpecificSection}
                         </div>
 
-                        <!-- SAĞ: PROFİL FOTOĞRAFI (CLOUDINARY) + HIZLI PROFİL GÜNCELLEME FORMU -->
+                        <!-- SAĞ: PROFİL FOTOĞRAFI + HIZLI PROFİL GÜNCELLEME FORMU -->
                         <aside class="panel panel-sticky">
                             <div style="padding-bottom:22px; margin-bottom:22px; border-bottom:1px solid var(--color-border);">
-                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                                    <span class="kicker" style="margin:0;">Cloudinary · Görsel Servisi</span>
-                                    <span class="tag-square ${imageConfig.configured ? 'tag-success' : 'tag-warning'}">
-                                        ${imageConfig.configured ? 'Hazır' : 'URL Bekleniyor'}
-                                    </span>
-                                </div>
+                                <span class="kicker">Profil Görseli</span>
                                 <h2 class="panel-title" style="margin-bottom:10px;">Profil Fotoğrafı</h2>
                                 <form action="/profile/avatar" method="POST" enctype="multipart/form-data">
                                     <div class="form-group" style="margin-bottom:10px;">
                                         <label for="p-photo">Fotoğraf Seç (JPG/PNG/WebP · Maks 5 MB)</label>
                                         <input type="file" id="p-photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" required>
                                     </div>
-                                    <button type="submit" class="btn btn-gold btn-block btn-sm">Fotoğrafı Yükle &rarr;</button>
+                                    <button type="submit" class="btn btn-gold btn-block btn-sm">Fotoğrafı Güncelle &rarr;</button>
                                 </form>
                             </div>
 

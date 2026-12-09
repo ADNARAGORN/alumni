@@ -44,9 +44,8 @@ class AnnouncementViews {
                     <div>
                         <span class="kicker">04 / Topluluk Bülteni</span>
                         <h1>Duyurular &amp; Etkinlikler (${announcements.length})</h1>
-                        <p>Mezun buluşmaları, kariyer seminerleri ve mentörlük duyurularını buradan yönetin.</p>
+                        <p>Mezun buluşmaları, kariyer seminerleri ve mentörlük duyurularını buradan takip edin.</p>
                     </div>
-                    <a href="/api/announcements" target="_blank" class="btn btn-outline btn-sm">JSON API &rarr;</a>
                 </div>
             </section>
 

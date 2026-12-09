@@ -77,15 +77,14 @@ function renderLayout({ title, activePath = '', bodyHtml, currentUser = null }) 
     <footer class="footer">
         <div class="container footer-inner">
             <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-                <span>© 2026 Alumni Tracking System</span>
-                <span class="live-badge"><span class="live-dot"></span>SYSTEM ONLINE</span>
+                <span>© 2026 İstanbul Üniversitesi YBS · Alumni Ağı</span>
             </div>
             <div class="footer-links">
                 <a href="/">Ana Sayfa</a>
+                <a href="/users">Mezunlar</a>
+                <a href="/jobs">İş İlanları</a>
+                <a href="/announcements">Duyurular</a>
                 <a href="/about">Hakkımızda</a>
-                <a href="/login">Giriş Yap</a>
-                <a href="/register">Kayıt Ol</a>
-                <a href="/404">404 Sayfası</a>
             </div>
         </div>
     </footer>

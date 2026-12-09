@@ -45,9 +45,8 @@ class UserViews {
                     <div>
                         <span class="kicker">01 / Mezun Dizini</span>
                         <h1>Kayıtlı Mezunlar (${users.length})</h1>
-                        <p>Mezun profillerini, çalıştıkları kurumları ve kariyer unvanlarını inceleyin veya yeni kayıt ekleyin.</p>
+                        <p>Mezun profillerini, çalıştıkları kurumları ve kariyer unvanlarını inceleyin.</p>
                     </div>
-                    <a href="/api/users" target="_blank" class="btn btn-outline btn-sm">JSON API &rarr;</a>
                 </div>
             </section>
 
