@@ -7,7 +7,7 @@ Bu proje, **Web Programlama** dersi kapsamında geliştirilen, üniversite mezun
 Temel amacımız; mezunların kariyer yolculuklarını takip etmek, öğrenciler için mentörlük fırsatları yaratmak ve kurumsal iletişim ağını güçlü, sürdürülebilir bir sistem (RESTful API destekli) üzerinde inşa etmektir. Modüler bir yapıda tasarlanmış olup geliştirilmeye açıktır.
 
 ### 🌍 Canlı Yayın & CI/CD Pipeline (DigitalOcean + Coolify)
-* **Canlı Adres:** [http://w05c0tqbksb7un3mxhr2yxsm.134.122.48.173.sslip.io](http://w05c0tqbksb7un3mxhr2yxsm.134.122.48.173.sslip.io)
+* **Canlı Adres (HTTPS / SSL):** [https://alumni.134.122.48.173.sslip.io](https://alumni.134.122.48.173.sslip.io)
 * **Altyapı:** DigitalOcean Droplet (Ubuntu + Docker) üzerinde **Coolify** ile konteyner (`Dockerfile`) yayını.
 * **Otomatik CI/CD Pipeline:** Coolify GitHub App & Webhook entegrasyonu sayesinde `main` dalına yapılan her `git push` işlemi otomatik olarak yeni Docker imajını derler ve sıfır manuel müdahaleyle canlı ortamı günceller.
 * **Liveness & Health Probes:** Konteyner canlılığı için `/api/live` (`200 OK`), dış servis (Mailtrap SMTP) sağlık denetimi için `/api/health` (`200 OK` / `503 Service Unavailable`).
