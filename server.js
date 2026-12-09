@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const path = require('path');
 
@@ -13,12 +14,15 @@ const notFoundGuardian = require('./middleware/notFoundMiddleware');
 const errorGuardian = require('./middleware/errorMiddleware');
 
 const app = express();
-const port = 3000;
+const port = Number(process.env.PORT) || 3000;
+
+// Reverse proxy (Coolify / Traefik / Render / Nginx) arkasında doğru IP ve HTTPS algılaması
+app.set('trust proxy', 1);
 
 // 1. SIRADAKİ MIDDLEWARE: Her isteği terminale logla (Logger)
 app.use(loggerMiddleware);
 
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -35,6 +39,15 @@ const { getImageConfigStatus } = require('./services/imageService');
 // 2. Hafta - Ana Sayfa
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Konteyner Liveness Kontrolü (Coolify / Docker healthcheck için hafif 200 OK)
+app.get('/api/live', (req, res) => {
+    return res.status(200).json({
+        status: 'ok',
+        uptime: Math.round(process.uptime()),
+        timestamp: new Date().toISOString()
+    });
 });
 
 // 1. ADIM & 7. KUTU: Health Check (Veritabanı + Mail/SMTP canlı kontrolü — mail erişilemezse 503)
@@ -121,9 +134,10 @@ app.use(notFoundGuardian);
 app.use(errorGuardian);
 
 if (require.main === module) {
-    app.listen(port, async () => {
-        console.log(`Sunucu çalışıyor: http://localhost:${port}`);
-        console.log(`Swagger dokümantasyonu için: http://localhost:${port}/api/swagger`);
+    app.listen(port, '0.0.0.0', async () => {
+        const publicUrl = process.env.APP_URL || `http://localhost:${port}`;
+        console.log(`Sunucu çalışıyor: ${publicUrl} (0.0.0.0:${port})`);
+        console.log(`Swagger dokümantasyonu için (Admin): ${publicUrl}/api/swagger`);
         
         // Veritabanı bağlantısını başlat ve arayüzleri tohumla
         await DatabaseConnection.connect();

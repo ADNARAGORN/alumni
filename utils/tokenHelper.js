@@ -114,17 +114,24 @@ function extractToken(req) {
     return null;
 }
 
+function shouldUseSecureCookie() {
+    const appUrl = (process.env.APP_URL || '').trim().toLowerCase();
+    return appUrl.startsWith('https://');
+}
+
 function setAuthCookie(res, token) {
+    const secureFlag = shouldUseSecureCookie() ? '; Secure' : '';
     res.setHeader(
         'Set-Cookie',
-        `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${DEFAULT_TTL_SECONDS}`
+        `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${DEFAULT_TTL_SECONDS}${secureFlag}`
     );
 }
 
 function clearAuthCookie(res) {
+    const secureFlag = shouldUseSecureCookie() ? '; Secure' : '';
     res.setHeader(
         'Set-Cookie',
-        `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`
+        `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureFlag}`
     );
 }
 
