@@ -306,4 +306,16 @@ erDiagram
 
 ---
 
+## 🌐 Live Demo (Canlı Uygulama)
+
+Uygulama **DigitalOcean + Coolify (Docker & GitHub Webhook CI/CD)** altyapısı üzerinde 7/24 **HTTPS (SSL)** ile canlı yayındadır:
+
+👉 **Live URL:** **[https://alumni.134.122.48.173.sslip.io](https://alumni.134.122.48.173.sslip.io)**
+
+* **Sağlık Kontrolü (Health Check):** [https://alumni.134.122.48.173.sslip.io/api/health](https://alumni.134.122.48.173.sslip.io/api/health)
+* **Giriş Sayfası:** [https://alumni.134.122.48.173.sslip.io/login](https://alumni.134.122.48.173.sslip.io/login)
+* **Kayıt Ol:** [https://alumni.134.122.48.173.sslip.io/register](https://alumni.134.122.48.173.sslip.io/register)
+
+---
+
 *Bu proje Web Programlama dersi kapsamında geliştirilmektedir.*
